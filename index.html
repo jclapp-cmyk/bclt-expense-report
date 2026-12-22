@@ -4,6 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BCLT Expense Report</title>
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <meta name="apple-mobile-web-app-title" content="BCLT Expenses" />
+  <meta name="application-name" content="BCLT Expenses" />
+  <meta name="theme-color" content="#1c2a43" />
   <style>
     :root { font-family: 'DM Sans', Inter, system-ui, Avenir, Helvetica, Arial, sans-serif; }
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -19,6 +27,7 @@
     /* Cards */
     .card { background: #fff; border-radius: 12px; padding: 1.5rem; margin-bottom: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; }
     .card h2 { font-size: 1rem; font-weight: 600; color: #334155; margin-bottom: 1rem; }
+    .hint { font-size: 0.8rem; color: #64748b; margin-top: 0.25rem; }
 
     /* Form fields */
     .row { display: flex; gap: 1rem; margin-bottom: 0.75rem; flex-wrap: wrap; }
@@ -30,7 +39,8 @@
       font-size: 0.9rem; outline: none; background: #f8fafc; color: #1e293b; font-family: inherit;
     }
     input:focus, select:focus, textarea:focus { border-color: #0f766e; }
-    textarea { resize: vertical; min-height: 80px; }
+    input.invalid, select.invalid { border-color: #dc2626 !important; background: #fef2f2 !important; }
+    textarea { resize: vertical; min-height: 80px; width: 100%; }
     select { cursor: pointer; }
 
     /* Expense item cards */
@@ -43,7 +53,6 @@
     .item-field label { font-size: 0.7rem; font-weight: 600; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 3px; }
     .item-field input, .item-field select { padding: 0.45rem 0.6rem; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 0.88rem; background: #fff; outline: none; color: #1e293b; font-family: inherit; width: 100%; }
     .item-field input:focus, .item-field select:focus { border-color: #0f766e; }
-    .item-bottom { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 0.25rem; }
 
     /* Buttons */
     .add-btn { padding: 0.45rem 1rem; background: #f1f5f9; border: 1px dashed #94a3b8; border-radius: 8px; color: #475569; font-size: 0.85rem; cursor: pointer; margin-top: 0.5rem; font-family: inherit; }
@@ -53,6 +62,7 @@
     .reimburse-yes { background: #f0fdf4; color: #15803d; border-color: #bbf7d0; }
     .remove-btn { background: none; border: none; color: #ef4444; cursor: pointer; font-size: 1.1rem; padding: 0.2rem 0.5rem; border-radius: 4px; }
     .remove-btn:hover { background: #fef2f2; }
+    .link-btn { background: none; border: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 0; }
 
     /* Total */
     .total-row { display: flex; justify-content: flex-end; align-items: center; gap: 12px; padding: 0.75rem 0.6rem 0; border-top: 2px solid #e2e8f0; margin-top: 0.5rem; }
@@ -82,16 +92,24 @@
     .status.success { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
     .status.error { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
     .status.info { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
+    .status.warn { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+    .status span { flex: 1; }
 
-    /* Spinner */
-    .spinner { width: 18px; height: 18px; border: 2.5px solid #bfdbfe; border-top-color: #2563eb; border-radius: 50%; animation: spin 0.7s linear infinite; flex-shrink: 0; }
-    @keyframes spin { to { transform: rotate(360deg); } }
+    /* Confirmation screen */
+    .done-card { text-align: center; padding: 2.5rem 1.5rem; }
+    .done-check { width: 64px; height: 64px; border-radius: 50%; background: #0f766e; color: #fff; font-size: 2.2rem; line-height: 64px; margin: 0 auto 1rem; }
+    .done-card h2 { font-size: 1.4rem; color: #1e293b; margin-bottom: 0.5rem; }
+    .done-card p { color: #475569; font-size: 0.95rem; margin-bottom: 0.5rem; }
+    .done-summary { display: inline-block; text-align: left; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0.9rem 1.25rem; margin: 1rem 0 1.5rem; font-size: 0.92rem; color: #334155; line-height: 1.7; }
+    .done-summary strong { color: #1e293b; }
 
     /* Overlay */
-    .overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(255,255,255,0.7); z-index: 100; justify-content: center; align-items: center; flex-direction: column; gap: 16px; }
+    .overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(255,255,255,0.8); z-index: 100; justify-content: center; align-items: center; flex-direction: column; gap: 16px; text-align: center; padding: 1rem; }
     .overlay.active { display: flex; }
     .overlay-spinner { width: 40px; height: 40px; border: 4px solid #e2e8f0; border-top-color: #0f766e; border-radius: 50%; animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
     .overlay-text { font-size: 1rem; font-weight: 600; color: #334155; }
+    .overlay-sub { font-size: 0.88rem; color: #64748b; }
 
     @media (max-width: 600px) {
       body { padding: 1rem 0.5rem; }
@@ -99,7 +117,7 @@
       .card { padding: 1rem; }
       .row { flex-direction: column; }
       .field { min-width: 100% !important; }
-      .footer { flex-direction: column; }
+      .footer { flex-direction: column-reverse; }
       .footer button { width: 100%; }
       .header h1 { font-size: 1.4rem; }
       .header .org { font-size: 0.95rem; }
@@ -117,90 +135,114 @@
       <p>Submit expenses and upload to Google Drive</p>
     </div>
 
-    <!-- Report details -->
-    <div class="card">
-      <h2>Report Details</h2>
-      <div class="row">
-        <div class="field">
-          <label>Your Name *</label>
-          <input id="submittedBy" placeholder="e.g. Sarah Chen" />
-        </div>
-        <div class="field">
-          <label>Department</label>
-          <input id="department" placeholder="e.g. Property Management" />
-        </div>
-      </div>
-      <div class="row">
-        <div class="field full">
-          <label>Your Email *</label>
-          <input type="email" id="userEmail" placeholder="e.g. sarah@bolinaslandtrust.org" />
-        </div>
-      </div>
-      <div class="row">
-        <div class="field">
-          <label>Period Start *</label>
-          <input type="date" id="periodStart" />
-        </div>
-        <div class="field">
-          <label>Period End *</label>
-          <input type="date" id="periodEnd" />
-        </div>
-      </div>
-      <div class="row">
-        <div class="field full">
-          <label>Purpose / Business Reason *</label>
-          <input id="purpose" placeholder="e.g. Property inspection supplies for Wharf Road" />
-        </div>
-      </div>
-      <div class="row">
-        <div class="field full">
-          <label>Grant</label>
-          <input id="grant" placeholder="e.g. HCD-2026-001" />
+    <!-- ═════════ Confirmation screen (shown after a successful submit) ═════════ -->
+    <div id="done-view" style="display:none">
+      <div class="card done-card">
+        <div class="done-check">&#10003;</div>
+        <h2>Your expense report was submitted</h2>
+        <p id="done-email-line"></p>
+        <div class="done-summary" id="done-summary"></div>
+        <div>
+          <button class="submit-btn" onclick="startAnother()">Submit another report</button>
         </div>
       </div>
     </div>
 
-    <!-- Line items -->
-    <div class="card">
-      <h2>Expense Items</h2>
-      <div id="item-cards"></div>
-      <button class="add-btn" onclick="addItem()">+ Add Line Item</button>
-      <div class="total-row">
-        <span class="total-label">Total:</span>
-        <span class="total-amount" id="total-display">$0.00</span>
+    <!-- ═════════ The form ═════════ -->
+    <div id="form-view">
+      <div id="restore-msg" class="status info" style="display:none"></div>
+
+      <!-- Report details -->
+      <div class="card">
+        <h2>Report Details</h2>
+        <div class="row">
+          <div class="field">
+            <label for="submittedBy">Your Name *</label>
+            <input id="submittedBy" name="name" autocomplete="name" placeholder="e.g. Sarah Chen" />
+          </div>
+          <div class="field">
+            <label for="department">Department</label>
+            <input id="department" name="department" autocomplete="off" placeholder="e.g. Property Management" />
+          </div>
+        </div>
+        <div class="row">
+          <div class="field full">
+            <label for="userEmail">Your Email *</label>
+            <input type="email" id="userEmail" name="email" autocomplete="email" placeholder="e.g. sarah@bolinaslandtrust.org" />
+            <div class="hint">Your name, department and email are remembered on this device.</div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field full">
+            <label for="purpose">Purpose / Business Reason *</label>
+            <input id="purpose" name="expense-purpose" autocomplete="off" placeholder="e.g. Property inspection supplies for Wharf Road" />
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="periodStart">Period Start *</label>
+            <input type="date" id="periodStart" />
+          </div>
+          <div class="field">
+            <label for="periodEnd">Period End *</label>
+            <input type="date" id="periodEnd" />
+          </div>
+        </div>
+        <div class="hint" style="margin:-0.4rem 0 0.75rem">The period fills in from your expense dates. Change it here if you need to.</div>
+        <div class="row">
+          <div class="field full">
+            <label for="grant">Grant</label>
+            <input id="grant" name="expense-grant" autocomplete="off" placeholder="e.g. HCD-2026-001 (leave blank if none)" />
+          </div>
+        </div>
       </div>
-    </div>
 
-    <!-- Receipts -->
-    <div class="card">
-      <h2>Receipts / Attachments</h2>
-      <label class="file-label">
-        Choose Files
-        <input type="file" class="file-input" id="receipt-input" multiple accept="image/*,.pdf" onchange="handleFiles(this)" />
-      </label>
-      <div class="file-list" id="file-list"></div>
-    </div>
+      <!-- Line items -->
+      <div class="card">
+        <h2>Expense Items</h2>
+        <div id="item-cards"></div>
+        <button class="add-btn" onclick="addItem(true)">+ Add Line Item</button>
+        <div class="total-row">
+          <span class="total-label">Total:</span>
+          <span class="total-amount" id="total-display">$0.00</span>
+        </div>
+      </div>
 
-    <!-- Notes -->
-    <div class="card">
-      <h2>Additional Notes</h2>
-      <textarea id="notes" placeholder="Any additional context or notes..."></textarea>
+      <!-- Receipts -->
+      <div class="card">
+        <h2>Receipts / Attachments</h2>
+        <label class="file-label">
+          Choose Files or Take Photo
+          <input type="file" class="file-input" id="receipt-input" multiple accept="image/*,.pdf" onchange="handleFiles(this)" />
+        </label>
+        <div class="file-list" id="file-list"></div>
+      </div>
+
+      <!-- Notes -->
+      <div class="card">
+        <h2>Additional Notes</h2>
+        <textarea id="notes" autocomplete="off" placeholder="Any additional context or notes..."></textarea>
+      </div>
+
+      <!-- Status -->
+      <div id="status-msg" style="display:none" role="alert"></div>
+
+      <!-- Actions -->
+      <div class="footer">
+        <button class="clear-btn" onclick="confirmClear()">Clear Form</button>
+        <button class="submit-btn" id="submit-btn" onclick="handleSubmit()">Submit Expense Report</button>
+      </div>
     </div>
 
     <!-- Overlay -->
     <div class="overlay" id="overlay">
       <div class="overlay-spinner"></div>
-      <div class="overlay-text" id="overlay-text">Submitting expense report...</div>
+      <div class="overlay-text">Submitting expense report...</div>
+      <div class="overlay-sub">Please keep this page open. Receipts can take a minute to upload.</div>
     </div>
 
-    <!-- Status -->
-    <div id="status-msg" style="display:none"></div>
-
-    <!-- Actions -->
-    <div class="footer">
-      <button class="clear-btn" onclick="clearForm()">Clear Form</button>
-      <button class="submit-btn" id="submit-btn" onclick="handleSubmit()">Submit Expense Report</button>
-    </div>
+    <datalist id="dl-accounts"></datalist>
+    <datalist id="dl-vendors"></datalist>
   </div>
 
 <script>
@@ -209,7 +251,10 @@
 // ═══════════════════════════════════════════════════════════
 const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz0bs4MY2rl74yh6VFy9H7T56QxKoAb_6LsgiaMVkgc4iARVhrGP9vkfRxaCazQGVYM7Q/exec";
 
-// ── Categories ────────────────────────────────────────────
+// Used to suggest an email from the name the first time someone uses the form
+// (first initial + last name). Set to "" to turn the suggestion off.
+const EMAIL_DOMAIN = "bolinaslandtrust.org";
+
 const CATEGORIES = [
   "Advertising & Marketing", "Equipment & Appliances", "Events",
   "Insurance", "Meals & Entertainment", "Office Supplies",
@@ -222,33 +267,224 @@ const PAYMENT_METHODS = [
   "Personal Credit Card", "Other"
 ];
 
-// ── State ─────────────────────────────────────────────────
-let lineItems = [];
-let receiptFiles = [];
-let itemIdCounter = 0;
+// Paid out of pocket, so "Reimburse?" starts at Yes for these.
+const OUT_OF_POCKET = ["Cash", "Personal Credit Card"];
 
-// ── Init ──────────────────────────────────────────────────
-function init() {
-  addItem();
+const MAX_UPLOAD_BYTES = 30 * 1024 * 1024;   // all receipts together
+const SHRINK_IMAGES_OVER = 1.2 * 1024 * 1024; // photos bigger than this are resized
+const MAX_IMAGE_SIDE = 2000;                  // pixels, longest side after resizing
+
+// ── Storage keys ──────────────────────────────────────────
+const LS_PROFILE = "bcltExpense.profile.v1"; // remembered between reports
+const LS_DRAFT   = "bcltExpense.draft.v1";   // the report in progress
+const IDB_NAME   = "bcltExpense";
+const FIELD_IDS  = ["submittedBy", "department", "userEmail", "purpose", "periodStart", "periodEnd", "grant", "notes"];
+
+// ── State ─────────────────────────────────────────────────
+let profile = {};
+let lineItems = [];
+let receiptFiles = [];   // { name, type, size, blob }
+let itemIdCounter = 0;
+let periodAuto = true;   // period follows the line-item dates until edited by hand
+let emailAuto = false;   // email was suggested from the name, not typed
+let submissionId = newId();
+let submitting = false;
+
+// ── Small helpers ─────────────────────────────────────────
+function $(id) { return document.getElementById(id); }
+
+function newId() {
+  return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+}
+
+function todayLocal() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+
+function escapeHtml(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function loadJSON(key) {
+  try { return JSON.parse(localStorage.getItem(key)) || null; } catch (_) { return null; }
+}
+
+function saveJSON(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {}
+}
+
+function formatSize(bytes) {
+  return bytes > 1024 * 1024 ? (bytes / 1024 / 1024).toFixed(1) + " MB" : (bytes / 1024).toFixed(0) + " KB";
+}
+
+// ── Receipt storage (IndexedDB, so photos survive a reload) ──
+function idbOpen() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore("kv");
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function idbSaveReceipts() {
+  try {
+    const db = await idbOpen();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("kv", "readwrite");
+      tx.objectStore("kv").put(receiptFiles, "receipts");
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  } catch (_) {}
+}
+
+async function idbLoadReceipts() {
+  try {
+    const db = await idbOpen();
+    const result = await new Promise((resolve, reject) => {
+      const req = db.transaction("kv").objectStore("kv").get("receipts");
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    db.close();
+    return Array.isArray(result) ? result.filter(f => f && f.blob) : [];
+  } catch (_) { return []; }
+}
+
+// ── Draft: everything typed is saved as you go ────────────
+function saveDraft() {
+  const fields = {};
+  FIELD_IDS.forEach(id => { fields[id] = $(id).value; });
+  saveJSON(LS_DRAFT, {
+    fields, lineItems, itemIdCounter, periodAuto, emailAuto, submissionId,
+    receiptCount: receiptFiles.length, savedAt: new Date().toISOString()
+  });
+}
+
+function clearDraft() {
+  try { localStorage.removeItem(LS_DRAFT); } catch (_) {}
+  receiptFiles = [];
+  idbSaveReceipts();
+}
+
+function draftHasContent(d) {
+  if (!d) return false;
+  const f = d.fields || {};
+  if ((f.purpose || "").trim() || (f.notes || "").trim() || (f.grant || "").trim()) return true;
+  return (d.lineItems || []).some(it => (it.vendor || it.description || it.amount || "").toString().trim());
+}
+
+// ── Profile: defaults remembered between reports ──────────
+function applyProfile() {
+  $("submittedBy").value = profile.submittedBy || "";
+  $("department").value = profile.department || "";
+  $("userEmail").value = profile.userEmail || "";
+}
+
+function rememberProfile(report) {
+  const addTo = (list, values) => {
+    const out = (list || []).slice();
+    values.forEach(v => {
+      v = (v || "").trim();
+      if (!v) return;
+      const i = out.findIndex(x => x.toLowerCase() === v.toLowerCase());
+      if (i >= 0) out.splice(i, 1);
+      out.unshift(v);
+    });
+    return out.slice(0, 30);
+  };
+  const last = report.lineItems[report.lineItems.length - 1] || {};
+  profile = {
+    submittedBy: report.submittedBy,
+    department: report.department,
+    userEmail: report.userEmail,
+    paymentMethod: last.paymentMethod || profile.paymentMethod,
+    lastFour: last.lastFour || profile.lastFour || "",
+    accounts: addTo(profile.accounts, report.lineItems.map(it => it.account)),
+    vendors: addTo(profile.vendors, report.lineItems.map(it => it.vendor))
+  };
+  saveJSON(LS_PROFILE, profile);
+  renderDatalists();
+}
+
+function renderDatalists() {
+  const fill = (id, values) => {
+    $(id).innerHTML = (values || []).map(v => '<option value="' + escapeHtml(v) + '"></option>').join("");
+  };
+  fill("dl-accounts", profile.accounts);
+  fill("dl-vendors", profile.vendors);
+}
+
+function suggestEmail() {
+  if (!EMAIL_DOMAIN) return;
+  const emailEl = $("userEmail");
+  if (emailEl.value.trim() && !emailAuto) return;
+  const parts = $("submittedBy").value.trim().toLowerCase().split(/\s+/).map(p => p.replace(/[^a-z]/g, "")).filter(Boolean);
+  if (parts.length < 2) return;
+  emailEl.value = parts[0][0] + parts[parts.length - 1] + "@" + EMAIL_DOMAIN;
+  emailAuto = true;
+  saveDraft();
 }
 
 // ── Line items ────────────────────────────────────────────
-function addItem() {
+function addItem(focusNew) {
+  const prev = lineItems[lineItems.length - 1];
+  const method = prev ? prev.paymentMethod
+    : (PAYMENT_METHODS.includes(profile.paymentMethod) ? profile.paymentMethod : PAYMENT_METHODS[0]);
   const id = ++itemIdCounter;
-  lineItems.push({ id, date: new Date().toISOString().slice(0, 10), vendor: "", account: "", category: CATEGORIES[0], description: "", amount: "", paymentMethod: PAYMENT_METHODS[0], lastFour: "", reimburse: "No" });
+  lineItems.push({
+    id,
+    date: prev ? prev.date : todayLocal(),
+    vendor: "",
+    account: prev ? prev.account : "",
+    category: prev ? prev.category : "",
+    description: "",
+    amount: "",
+    paymentMethod: method,
+    lastFour: /card/i.test(method) ? (prev ? prev.lastFour : (profile.lastFour || "")) : "",
+    reimburse: prev ? prev.reimburse : (OUT_OF_POCKET.includes(method) ? "Yes" : "No")
+  });
   renderItems();
+  syncPeriod();
+  saveDraft();
+  if (focusNew) {
+    const el = document.querySelector('[data-item="' + id + '"] [data-f="vendor"]');
+    if (el) el.focus();
+  }
 }
 
 function removeItem(id) {
   if (lineItems.length <= 1) return;
   lineItems = lineItems.filter(it => it.id !== id);
   renderItems();
+  syncPeriod();
+  saveDraft();
 }
 
 function updateItem(id, field, value) {
   const item = lineItems.find(it => it.id === id);
-  if (item) item[field] = value;
+  if (!item) return;
+  item[field] = value;
+  if (field === "date") syncPeriod();
+  if (field === "paymentMethod") {
+    item.reimburse = OUT_OF_POCKET.includes(value) ? "Yes" : "No";
+    if (!/card/i.test(value)) item.lastFour = "";
+    renderItems();
+  }
   updateTotal();
+  saveDraft();
+}
+
+function toggleReimburse(id) {
+  const item = lineItems.find(it => it.id === id);
+  if (item) item.reimburse = item.reimburse === "Yes" ? "No" : "Yes";
+  renderItems();
+  saveDraft();
 }
 
 function getTotal() {
@@ -256,16 +492,28 @@ function getTotal() {
 }
 
 function updateTotal() {
-  document.getElementById("total-display").textContent = "$" + getTotal().toFixed(2);
+  $("total-display").textContent = "$" + getTotal().toFixed(2);
+}
+
+// The report period follows the earliest and latest expense date
+// until someone edits the period by hand.
+function syncPeriod() {
+  if (!periodAuto) return;
+  const dates = lineItems.map(it => it.date).filter(Boolean).sort();
+  if (!dates.length) return;
+  $("periodStart").value = dates[0];
+  $("periodEnd").value = dates[dates.length - 1];
 }
 
 function renderItems() {
-  const container = document.getElementById("item-cards");
+  const container = $("item-cards");
   container.innerHTML = "";
 
   lineItems.forEach((item, idx) => {
+    const isCard = /card/i.test(item.paymentMethod);
     const card = document.createElement("div");
     card.className = "item-card";
+    card.setAttribute("data-item", item.id);
     card.innerHTML = `
       <div class="item-header">
         <span class="item-num">Item ${idx + 1}</span>
@@ -274,48 +522,50 @@ function renderItems() {
       <div class="item-row">
         <div class="item-field narrow">
           <label>Date</label>
-          <input type="date" value="${item.date}" onchange="updateItem(${item.id},'date',this.value)" />
+          <input type="date" data-f="date" value="${escapeHtml(item.date)}" onchange="updateItem(${item.id},'date',this.value)" />
         </div>
         <div class="item-field">
           <label>Vendor / Store</label>
-          <input value="${escapeHtml(item.vendor)}" placeholder="e.g. Home Depot" oninput="updateItem(${item.id},'vendor',this.value)" />
+          <input data-f="vendor" list="dl-vendors" autocomplete="off" value="${escapeHtml(item.vendor)}" placeholder="e.g. Home Depot" oninput="updateItem(${item.id},'vendor',this.value)" />
         </div>
       </div>
       <div class="item-row">
         <div class="item-field">
           <label>Property / Account</label>
-          <input value="${escapeHtml(item.account)}" placeholder="e.g. Wharf Road" oninput="updateItem(${item.id},'account',this.value)" />
+          <input data-f="account" list="dl-accounts" autocomplete="off" value="${escapeHtml(item.account)}" placeholder="e.g. Wharf Road" oninput="updateItem(${item.id},'account',this.value)" />
         </div>
         <div class="item-field">
-          <label>Category</label>
-          <select onchange="updateItem(${item.id},'category',this.value)">
-            ${CATEGORIES.map(c => '<option' + (c === item.category ? ' selected' : '') + '>' + c + '</option>').join('')}
+          <label>Category *</label>
+          <select data-f="category" onchange="updateItem(${item.id},'category',this.value)">
+            <option value=""${item.category ? '' : ' selected'}>Choose a category…</option>
+            ${CATEGORIES.map(c => '<option' + (c === item.category ? ' selected' : '') + '>' + escapeHtml(c) + '</option>').join('')}
           </select>
         </div>
       </div>
       <div class="item-row">
         <div class="item-field">
-          <label>Description</label>
-          <input value="${escapeHtml(item.description)}" placeholder="What was purchased" oninput="updateItem(${item.id},'description',this.value)" />
+          <label>Description *</label>
+          <input data-f="description" autocomplete="off" value="${escapeHtml(item.description)}" placeholder="What was purchased" oninput="updateItem(${item.id},'description',this.value)" />
         </div>
         <div class="item-field narrow">
-          <label>Amount ($)</label>
-          <input type="number" step="0.01" min="0" value="${item.amount}" placeholder="0.00" style="text-align:right" oninput="updateItem(${item.id},'amount',this.value)" />
+          <label>Amount ($) *</label>
+          <input data-f="amount" type="number" step="0.01" min="0" inputmode="decimal" value="${escapeHtml(item.amount)}" placeholder="0.00" style="text-align:right" oninput="updateItem(${item.id},'amount',this.value)" />
         </div>
       </div>
       <div class="item-row">
         <div class="item-field">
           <label>Payment Method</label>
-          <select onchange="updateItem(${item.id},'paymentMethod',this.value)">
-            ${PAYMENT_METHODS.map(m => '<option' + (m === item.paymentMethod ? ' selected' : '') + '>' + m + '</option>').join('')}
+          <select data-f="paymentMethod" onchange="updateItem(${item.id},'paymentMethod',this.value)">
+            ${PAYMENT_METHODS.map(m => '<option' + (m === item.paymentMethod ? ' selected' : '') + '>' + escapeHtml(m) + '</option>').join('')}
           </select>
         </div>
+        ${isCard ? `
         <div class="item-field narrow">
           <label>Last 4 of Card</label>
-          <input maxlength="4" pattern="[0-9]*" inputmode="numeric" value="${item.lastFour || ''}" placeholder="0000" oninput="updateItem(${item.id},'lastFour',this.value.replace(/[^0-9]/g,'').slice(0,4))" />
-        </div>
+          <input data-f="lastFour" maxlength="4" pattern="[0-9]*" inputmode="numeric" autocomplete="off" value="${escapeHtml(item.lastFour || '')}" placeholder="0000" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,4);updateItem(${item.id},'lastFour',this.value)" />
+        </div>` : ''}
         <div class="item-field narrow">
-          <label>Reimburse?</label>
+          <label>Reimburse me?</label>
           <button class="reimburse-btn ${item.reimburse === 'Yes' ? 'reimburse-yes' : 'reimburse-no'}" onclick="toggleReimburse(${item.id})" style="align-self:flex-start;margin-top:2px">${item.reimburse}</button>
         </div>
       </div>
@@ -326,154 +576,310 @@ function renderItems() {
   updateTotal();
 }
 
-function toggleReimburse(id) {
-  const item = lineItems.find(it => it.id === id);
-  if (item) item.reimburse = item.reimburse === "Yes" ? "No" : "Yes";
-  renderItems();
+// ── Receipts ──────────────────────────────────────────────
+// Large phone photos are resized before upload so they send quickly.
+async function prepareFile(file) {
+  let type = file.type;
+  if (!type && /\.hei[cf]$/i.test(file.name)) type = "image/heic";
+  if (!type && /\.pdf$/i.test(file.name)) type = "application/pdf";
+  const original = { name: file.name, type: type || "application/octet-stream", size: file.size, blob: file };
+  if (!/^image\/(jpeg|png|webp)$/.test(type) || file.size < SHRINK_IMAGES_OVER) return original;
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(bmp.width, bmp.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bmp.width * scale);
+    canvas.height = Math.round(bmp.height * scale);
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.82));
+    if (blob && blob.size < file.size) {
+      return { name: file.name.replace(/\.[^.]+$/, "") + ".jpg", type: "image/jpeg", size: blob.size, blob };
+    }
+  } catch (_) {}
+  return original;
 }
 
-function escapeHtml(s) {
-  const d = document.createElement("div");
-  d.textContent = s;
-  return d.innerHTML;
-}
-
-// ── File handling ─────────────────────────────────────────
-function handleFiles(input) {
-  receiptFiles.push(...Array.from(input.files));
-  renderFileList();
+async function handleFiles(input) {
+  const picked = Array.from(input.files);
   input.value = "";
+  for (const file of picked) {
+    receiptFiles.push(await prepareFile(file));
+  }
+  renderFileList();
+  await idbSaveReceipts();
+  saveDraft();
+  if (!checkUploadSize()) return;
+  if ($("status-msg").classList.contains("error")) hideStatus();
 }
 
 function removeReceipt(idx) {
   receiptFiles.splice(idx, 1);
   renderFileList();
+  idbSaveReceipts();
+  saveDraft();
+}
+
+function totalReceiptBytes() {
+  return receiptFiles.reduce((s, f) => s + f.size, 0);
+}
+
+function checkUploadSize() {
+  if (totalReceiptBytes() <= MAX_UPLOAD_BYTES) return true;
+  showStatus("error", "These receipts add up to " + formatSize(totalReceiptBytes()) + ", which is too large to send at once (limit " + formatSize(MAX_UPLOAD_BYTES) + "). Remove one, or send the report in two parts.");
+  return false;
 }
 
 function renderFileList() {
-  const el = document.getElementById("file-list");
+  const el = $("file-list");
   if (!receiptFiles.length) { el.innerHTML = ""; return; }
   el.innerHTML = receiptFiles.map((f, i) =>
-    `<div class="file-item"><span>${escapeHtml(f.name)} (${(f.size / 1024).toFixed(1)} KB)</span>
-     <button class="remove-btn" style="font-size:0.85rem" onclick="removeReceipt(${i})">&times;</button></div>`
+    `<div class="file-item"><span>${escapeHtml(f.name)} (${formatSize(f.size)})</span>
+     <button class="remove-btn" style="font-size:0.85rem" onclick="removeReceipt(${i})" title="Remove">&times;</button></div>`
   ).join("");
 }
 
-// ── Status messages ───────────────────────────────────────
-function showStatus(type, message) {
-  const el = document.getElementById("status-msg");
-  el.className = "status " + type;
-  el.innerHTML = (type === "info" ? '<div class="spinner"></div>' : '') + '<span>' + message + '</span>';
-  el.style.display = "flex";
-}
-
-function hideStatus() {
-  document.getElementById("status-msg").style.display = "none";
-}
-
-// ── File to base64 ────────────────────────────────────────
-function fileToBase64(file) {
+function fileToBase64(blob) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result.split(",")[1]);
     reader.onerror = reject;
-    reader.readAsDataURL(file);
+    reader.readAsDataURL(blob);
   });
 }
 
-// ── Validation & submit ───────────────────────────────────
-function validate() {
-  if (!document.getElementById("submittedBy").value.trim()) return "Please enter your name.";
-  if (!document.getElementById("userEmail").value.trim()) return "Please enter your email.";
-  if (!document.getElementById("periodStart").value || !document.getElementById("periodEnd").value) return "Please enter the report period dates.";
-  if (!document.getElementById("purpose").value.trim()) return "Please enter the purpose of expenses.";
-  for (const it of lineItems) {
-    if (!it.description.trim()) return "Each line item needs a description.";
-    if (!it.amount || parseFloat(it.amount) <= 0) return "Each line item needs a valid amount.";
-  }
-  return null;
+// ── Status messages ───────────────────────────────────────
+function showStatus(type, message) {
+  const el = $("status-msg");
+  el.className = "status " + type;
+  el.innerHTML = "<span>" + escapeHtml(message) + "</span>";
+  el.style.display = "flex";
+  el.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 
-async function handleSubmit() {
-  const err = validate();
-  if (err) { showStatus("error", err); return; }
+function hideStatus() {
+  $("status-msg").style.display = "none";
+}
 
-  const btn = document.getElementById("submit-btn");
+function showRestoreNotice(draft, restoredReceipts) {
+  const when = draft && draft.savedAt ? new Date(draft.savedAt) : null;
+  let text = "We saved your unfinished report" +
+    (when ? " from " + when.toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "") +
+    " and put it back.";
+  if (draft && draft.receiptCount > restoredReceipts) text += " Please attach your receipts again.";
+  const el = $("restore-msg");
+  el.innerHTML = "<span>" + escapeHtml(text) + '</span><button class="link-btn" onclick="confirmClear()">Start over</button>' +
+    '<button class="remove-btn" style="color:inherit" onclick="hideRestoreNotice()" title="Dismiss">&times;</button>';
+  el.style.display = "flex";
+}
+
+function hideRestoreNotice() {
+  $("restore-msg").style.display = "none";
+}
+
+// ── Validation ────────────────────────────────────────────
+function clearInvalid() {
+  document.querySelectorAll(".invalid").forEach(el => el.classList.remove("invalid"));
+}
+
+function fail(el, message) {
+  if (el) {
+    el.classList.add("invalid");
+    el.scrollIntoView({ block: "center", behavior: "smooth" });
+    try { el.focus({ preventScroll: true }); } catch (_) {}
+  }
+  showStatus("error", message);
+  return false;
+}
+
+function validate() {
+  clearInvalid();
+  if (!$("submittedBy").value.trim()) return fail($("submittedBy"), "Please enter your name.");
+  const email = $("userEmail").value.trim();
+  if (!email) return fail($("userEmail"), "Please enter your email.");
+  if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(email)) return fail($("userEmail"), "That email address doesn't look right.");
+  if (!$("purpose").value.trim()) return fail($("purpose"), "Please enter the purpose of these expenses.");
+  if (!$("periodStart").value) return fail($("periodStart"), "Please enter the period start date.");
+  if (!$("periodEnd").value) return fail($("periodEnd"), "Please enter the period end date.");
+  if ($("periodEnd").value < $("periodStart").value) return fail($("periodEnd"), "The period end date is before the start date.");
+  for (let i = 0; i < lineItems.length; i++) {
+    const it = lineItems[i];
+    const q = f => document.querySelector('[data-item="' + it.id + '"] [data-f="' + f + '"]');
+    const n = "Item " + (i + 1);
+    if (!it.date) return fail(q("date"), n + " needs a date.");
+    if (!it.category) return fail(q("category"), n + " needs a category.");
+    if (!it.description.trim()) return fail(q("description"), n + " needs a description.");
+    if (!it.amount || !(parseFloat(it.amount) > 0)) return fail(q("amount"), n + " needs an amount.");
+    if (/card/i.test(it.paymentMethod) && it.lastFour && it.lastFour.length !== 4) return fail(q("lastFour"), n + ": enter all 4 digits of the card, or leave it blank.");
+  }
+  if (!checkUploadSize()) return false;
+  return true;
+}
+
+// ── Submit ────────────────────────────────────────────────
+async function handleSubmit() {
+  if (submitting) return;
+  hideStatus();
+  if (!validate()) return;
+  if (!receiptFiles.length &&
+      !confirm("No receipts are attached.\n\nExpenses without a receipt may not be reimbursed. Submit anyway?")) return;
+
+  submitting = true;
+  const btn = $("submit-btn");
   btn.disabled = true;
   btn.textContent = "Submitting...";
-  document.getElementById("overlay").classList.add("active");
-  showStatus("info", "Uploading expense report...");
+  $("overlay").classList.add("active");
+
+  const report = {
+    submissionId: submissionId,
+    submittedBy: $("submittedBy").value.trim(),
+    userEmail: $("userEmail").value.trim(),
+    department: $("department").value.trim(),
+    grant: $("grant").value.trim(),
+    periodStart: $("periodStart").value,
+    periodEnd: $("periodEnd").value,
+    purpose: $("purpose").value.trim(),
+    notes: $("notes").value.trim(),
+    lineItems: lineItems.map(({ id, ...rest }) => rest),
+    total: getTotal(),
+    submittedAt: new Date().toISOString()
+  };
+  const receiptCount = receiptFiles.length;
 
   try {
-    const report = {
-      submittedBy: document.getElementById("submittedBy").value.trim(),
-      userEmail: document.getElementById("userEmail").value.trim(),
-      department: document.getElementById("department").value.trim(),
-      grant: document.getElementById("grant").value.trim(),
-      periodStart: document.getElementById("periodStart").value,
-      periodEnd: document.getElementById("periodEnd").value,
-      purpose: document.getElementById("purpose").value.trim(),
-      notes: document.getElementById("notes").value.trim(),
-      lineItems: lineItems.map(({ id, ...rest }) => rest),
-      total: getTotal(),
-      submittedAt: new Date().toISOString(),
-    };
-
-    // Convert receipt files to base64
     const files = [];
-    for (const file of receiptFiles) {
-      const data = await fileToBase64(file);
-      files.push({ name: file.name, mimeType: file.type, data: data });
+    for (const f of receiptFiles) {
+      files.push({ name: f.name, mimeType: f.type, data: await fileToBase64(f.blob) });
     }
 
-    // Send everything to Google Apps Script via redirect-following fetch
-    const payload = JSON.stringify({ report: report, files: files });
-
-    const res = await fetch(APPS_SCRIPT_URL, {
-      method: "POST",
-      body: payload,
-      redirect: "follow"
-    });
-
-    let result;
+    let res;
     try {
-      result = await res.json();
-    } catch (_) {
-      result = { success: true };
+      res = await fetch(APPS_SCRIPT_URL, {
+        method: "POST",
+        body: JSON.stringify({ report: report, files: files }),
+        redirect: "follow"
+      });
+    } catch (netErr) {
+      throw new Error("We couldn't reach the server. Check your connection and press Submit again. Everything you entered is still here.");
     }
 
-    if (result.success === false) {
-      throw new Error(result.error || "Unknown server error");
+    let result = null;
+    try { result = await res.json(); } catch (_) {}
+
+    if (result && result.success === false) {
+      throw new Error("The server reported a problem: " + (result.error || "unknown error") + ". Everything you entered is still here.");
     }
 
-    showStatus("success", "Expense report submitted successfully! It has been saved to Google Drive and emailed.");
-    clearForm();
+    if (!result || result.success !== true) {
+      // We got an answer but couldn't read it, so we can't say for sure.
+      showStatus("warn", "We sent your report but didn't get a clear answer back. Check your email for a confirmation before submitting again. Everything you entered is still here in case you need it.");
+      return;
+    }
+
+    rememberProfile(report);
+    clearDraft();
+    showDone(report, receiptCount);
   } catch (e) {
-    showStatus("error", "Submission failed: " + e.message);
+    showStatus("error", e.message || "Submission failed. Everything you entered is still here.");
   } finally {
-    document.getElementById("overlay").classList.remove("active");
+    submitting = false;
+    $("overlay").classList.remove("active");
     btn.disabled = false;
     btn.textContent = "Submit Expense Report";
   }
 }
 
-function clearForm() {
-  document.getElementById("submittedBy").value = "";
-  document.getElementById("userEmail").value = "";
-  document.getElementById("department").value = "";
-  document.getElementById("grant").value = "";
-  document.getElementById("periodStart").value = "";
-  document.getElementById("periodEnd").value = "";
-  document.getElementById("purpose").value = "";
-  document.getElementById("notes").value = "";
-  receiptFiles = [];
-  renderFileList();
-  lineItems = [];
-  addItem();
+function showDone(report, receiptCount) {
+  const n = report.lineItems.length;
+  $("done-email-line").textContent = "A confirmation email is on its way to " + report.userEmail + ".";
+  $("done-summary").innerHTML =
+    "<strong>" + escapeHtml(report.submittedBy) + "</strong><br>" +
+    escapeHtml(report.purpose) + "<br>" +
+    n + (n === 1 ? " item" : " items") + " · " +
+    receiptCount + (receiptCount === 1 ? " receipt" : " receipts") + "<br>" +
+    "Total: <strong>$" + report.total.toFixed(2) + "</strong><br>" +
+    "Submitted " + escapeHtml(new Date().toLocaleString([], { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }));
+  $("form-view").style.display = "none";
+  $("done-view").style.display = "block";
+  window.scrollTo({ top: 0 });
+}
+
+function startAnother() {
+  resetForm();
+  $("done-view").style.display = "none";
+  $("form-view").style.display = "block";
+  window.scrollTo({ top: 0 });
+  $("purpose").focus();
+}
+
+// ── Clearing ──────────────────────────────────────────────
+function resetForm() {
+  clearInvalid();
   hideStatus();
+  hideRestoreNotice();
+  clearDraft();
+  FIELD_IDS.forEach(id => { $(id).value = ""; });
+  applyProfile();
+  renderFileList();
+  periodAuto = true;
+  emailAuto = false;
+  submissionId = newId();
+  lineItems = [];
+  itemIdCounter = 0;
+  addItem(false);
+}
+
+function confirmClear() {
+  const hasWork = draftHasContent(loadJSON(LS_DRAFT)) || receiptFiles.length;
+  if (hasWork && !confirm("Clear everything you've entered on this report?")) return;
+  resetForm();
 }
 
 // ── Boot ──────────────────────────────────────────────────
+async function init() {
+  profile = loadJSON(LS_PROFILE) || {};
+  renderDatalists();
+
+  const draft = loadJSON(LS_DRAFT);
+  const usable = draft && Array.isArray(draft.lineItems) && draft.lineItems.length;
+
+  if (usable) {
+    FIELD_IDS.forEach(id => { if (draft.fields && draft.fields[id] != null) $(id).value = draft.fields[id]; });
+    lineItems = draft.lineItems;
+    itemIdCounter = Math.max(draft.itemIdCounter || 0, ...lineItems.map(it => it.id || 0));
+    periodAuto = draft.periodAuto !== false;
+    emailAuto = !!draft.emailAuto;
+    submissionId = draft.submissionId || newId();
+    renderItems();
+    syncPeriod();
+  } else {
+    applyProfile();
+    addItem(false);
+  }
+
+  FIELD_IDS.forEach(id => {
+    $(id).addEventListener("input", () => {
+      if (id === "periodStart" || id === "periodEnd") periodAuto = false;
+      if (id === "userEmail") emailAuto = false;
+      $(id).classList.remove("invalid");
+      saveDraft();
+    });
+  });
+  $("submittedBy").addEventListener("blur", suggestEmail);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) saveDraft(); });
+  window.addEventListener("pagehide", saveDraft);
+
+  receiptFiles = usable ? await idbLoadReceipts() : [];
+  if (!usable) idbSaveReceipts();
+  renderFileList();
+
+  if (usable && (draftHasContent(draft) || receiptFiles.length)) {
+    showRestoreNotice(draft, receiptFiles.length);
+  }
+}
+
 init();
 </script>
 </body>
